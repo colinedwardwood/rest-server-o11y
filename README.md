@@ -16,12 +16,12 @@ Observability stack for monitoring a restic rest-server: Alloy module, Grafana d
 > | `restic_snapshots_group_latest_timestamp` | `restic_last_snapshot_timestamp{repo}` |
 > | `restic_stats_total_size_bytes` | `restic_last_snapshot_size_bytes{repo}` |
 > | `restic_stats_total_file_count` | `restic_last_snapshot_files{repo}` (largest of the newest snapshot per path set, so a one-file DB dump or hourly DB-only snapshot does not mask the files location) |
-> | `restic_check_success` | *(not collected — `restic check` isn't run per scrape)* |
+> | `restic_check_success` | `restic_check_success{repo}` again, from a scheduled `restic check` that writes a textfile (`restic-check-metrics`, ansible `roles/rest-server` `tasks/check.yml`), plus `restic_check_last_success_timestamp_seconds` and the monthly `restic_restore_drill_*` series |
 > | `up{job="custom/restic_exporter"}` | still valid (the textfile scrape target) |
 >
 > `alerts/rules.yml` and `dashboards/*.json` still reference the old names
-> and need a pass. The live Grafana rules (created by hand in folder
-> `storage-backup`) already use the current names.
+> and need a pass. The live Grafana rules (folder `storage-backup`, now kept
+> as code in a separate private repo) already use the current names.
 
 ## What gets monitored
 
@@ -31,8 +31,9 @@ Observability stack for monitoring a restic rest-server: Alloy module, Grafana d
 | Backup snapshots | restic-snapshot-metrics (textfile) | `restic_snapshots_total{repo}`, `restic_last_snapshot_timestamp{repo}` |
 | Backup size / files | restic-snapshot-metrics (textfile) | `restic_last_snapshot_size_bytes{repo}`, `restic_last_snapshot_files{repo}` |
 | REST HTTP traffic | rest-server (:8000/metrics) | HTTP request counts, durations, Go runtime |
-| Repo health | restic-exporter (:8001) | `restic_check_success` |
-| Service health | systemd journal (linux.alloy) | `rest-server.service`, `restic-exporter.service` logs |
+| Repo health | restic-check-metrics (textfile, scheduled `restic check`) | `restic_check_success{repo}`, `restic_check_last_success_timestamp_seconds` |
+| Restore drills | restic restore drill (textfile, monthly) | `restic_restore_drill_success`, `restic_restore_drill_last_success_timestamp_seconds` |
+| Service health | systemd journal (linux.alloy) | `rest-server.service` logs (`restic-exporter.service` is retired) |
 
 ## Components
 
